@@ -1,0 +1,12 @@
+# Dependencies & Build
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# Private unencrypted sources, research notes & passphrase (NEVER committed to GitHub!)
+# Only the AES-256-GCM encrypted public/vault.enc.json is tracked.
+.env
+.env.local
+private/
+docs/
