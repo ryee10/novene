@@ -40,6 +40,7 @@ import { downloadKeepsakeCard } from './utils/keepsakeCard';
 import { StarfieldCanvas } from './components/StarfieldCanvas';
 import { WaxSealEnvelope } from './components/WaxSealEnvelope';
 import { VaultLockScreen } from './components/VaultLockScreen';
+import { KeptCloseDrawer } from './components/KeptCloseDrawer';
 
 export const App: React.FC = () => {
   const [theme, setTheme] = useState<'midnight' | 'parchment'>(() => loadSavedTheme('midnight'));
@@ -57,6 +58,7 @@ export const App: React.FC = () => {
   const [copiedNote, setCopiedNote] = useState(false);
 
   const [viewedReasonId, setViewedReasonId] = useState<number | null>(null);
+  const [keptDrawerOpen, setKeptDrawerOpen] = useState(false);
 
   // Apply theme
   useEffect(() => {
@@ -163,6 +165,7 @@ export const App: React.FC = () => {
 
   const handleLockDevice = () => {
     clearRememberedDeviceKey();
+    setKeptDrawerOpen(false);
     setVault(null);
     setViewedReasonId(null);
   };
@@ -198,6 +201,16 @@ export const App: React.FC = () => {
   );
 
   const isFavorited = currentReason ? favorites.includes(currentReason.id) : false;
+
+  const keptReasons: LoveReason[] = useMemo(() => {
+    if (!vault || midnight.unlockedCount <= 0) return [];
+    const allowedSet = new Set(
+      favorites.filter((id) => id >= 1 && id <= Math.min(vault.reasons.length, midnight.unlockedCount))
+    );
+    return vault.reasons
+      .filter((r) => allowedSet.has(r.id))
+      .sort((a, b) => b.id - a.id);
+  }, [vault, favorites, midnight.unlockedCount]);
   const totalReasons = vault?.reasons.length ?? 1000;
   const progressPercent = (Math.max(1, midnight.unlockedCount) / totalReasons) * 100;
 
@@ -259,6 +272,24 @@ export const App: React.FC = () => {
         </button>
 
         <div className="nav-utilities">
+          {vault && (
+            <button
+              type="button"
+              className={`icon-btn kept-nav-btn ${keptReasons.length > 0 ? 'has-kept' : ''}`}
+              onClick={() => setKeptDrawerOpen(true)}
+              aria-label={`Open Kept Close letters (${keptReasons.length})`}
+              title="Kept Close"
+            >
+              <Heart
+                size={16}
+                fill={keptReasons.length > 0 ? 'currentColor' : 'none'}
+              />
+              {keptReasons.length > 0 && (
+                <span className="kept-badge">{keptReasons.length}</span>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             className="icon-btn"
@@ -518,6 +549,20 @@ export const App: React.FC = () => {
           One thousand quiet ways my heart remembers why it chose you.
         </p>
       </footer>
+
+      {settings && (
+        <KeptCloseDrawer
+          isOpen={keptDrawerOpen}
+          reasons={keptReasons}
+          settings={settings}
+          onClose={() => setKeptDrawerOpen(false)}
+          onSelectReason={(id) => {
+            setViewedReasonId(id);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onRemoveFavorite={handleToggleFavorite}
+        />
+      )}
     </div>
   );
 };
